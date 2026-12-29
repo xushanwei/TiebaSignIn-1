@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 
 from tieba_client import TiebaClient
 import wechat_notify
+import telegram_notify
 
 BJ_TZ = timezone(timedelta(hours=8))
 logging.Formatter.converter = staticmethod(
@@ -75,6 +76,12 @@ def sign_round(
     return failed
 
 
+
+def notify(content: str) -> None:
+    """把签到结果推送到已配置的所有通知渠道，单个渠道失败不影响其他渠道和主流程。"""
+    wechat_notify.send_markdown(content)
+    telegram_notify.send_text(content)
+
 def build_wechat_content(total: int, stats: dict) -> str:
     date_str = datetime.now(BJ_TZ).strftime("%Y-%m-%d %H:%M:%S")
     lines = [
@@ -107,7 +114,7 @@ def main() -> None:
     forums = client.get_favorites()
     if not forums:
         logger.warning("未获取到关注的贴吧，签到结束")
-        wechat_notify.send_markdown("# 贴吧签到结果\n> 未获取到关注的贴吧，签到结束")
+        notify("# 贴吧签到结果\n> 未获取到关注的贴吧，签到结束")
         return
 
     total = len(forums)
@@ -151,20 +158,20 @@ def main() -> None:
     summary.append("================================")
     logger.info("\n".join(summary))
 
-    wechat_notify.send_markdown(build_wechat_content(total, stats))
+    notify(build_wechat_content(total, stats))
 
 
 if __name__ == "__main__":
     try:
         main()
     except SystemExit:
-        wechat_notify.send_markdown(
+        notify(
             f"# 贴吧签到结果\n> {datetime.now(BJ_TZ)} 签到异常中断，请查看 Actions 运行日志"
         )
         raise
     except Exception as e:
         logger.exception("签到过程发生未预期异常")
-        wechat_notify.send_markdown(
+        notify(
             f"# 贴吧签到结果\n> {datetime.now(BJ_TZ)} 签到异常：{e}"
         )
         raise

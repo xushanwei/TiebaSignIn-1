@@ -58,6 +58,6 @@ def send_markdown(content: str, key: str | None = None) -> bool:
             return False
         logger.info("企业微信推送成功")
         return True
-    except Exception as e:
-        logger.error(f"企业微信推送异常: {e}")
+    except Exception as e:  # 不打印异常详情，避免 URL 中的 key 泄露到日志
+        logger.error("企业微信推送异常: %s", type(e).__name__)
         return False
